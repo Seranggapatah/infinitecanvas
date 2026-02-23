@@ -1,0 +1,15 @@
+{
+  "name": "infinite-canvas-app",
+  "version": "1.0.0",
+  "description": "Infinite canvas app using Parcel and TS",
+  "source": "src/index.html",
+  "scripts": {
+    "start": "parcel",
+    "build": "parcel build"
+  },
+  "devDependencies": {
+    "parcel": "^2.13.0",
+    "typescript": "^5.7.0"
+  },
+  "dependencies": {}
+}

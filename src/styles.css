@@ -1,0 +1,292 @@
+/* Base Styles & Variables */
+:root {
+  --bg-color: #0d0d10;
+  --grid-color: rgba(255, 255, 255, 0.05);
+  --text-primary: #f0f0f5;
+  --text-secondary: #9aa0a6;
+  --ui-bg: rgba(22, 22, 28, 0.7);
+  --ui-border: rgba(255, 255, 255, 0.1);
+  --accent: #5e6ad2;
+  --accent-hover: #727de3;
+  
+  --item-bg: rgba(28, 30, 36, 0.85);
+  --item-border: rgba(255, 255, 255, 0.15);
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 16px 32px rgba(0, 0, 0, 0.5);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Inter', sans-serif;
+}
+
+body {
+  background-color: var(--bg-color);
+  color: var(--text-primary);
+  overflow: hidden; /* Prevent native scrollbars */
+  user-select: none;
+}
+
+/* User Interface Layer */
+.ui-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none; /* Let clicks pass through except on UI elements */
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding-bottom: 24px;
+}
+
+.toolbar {
+  pointer-events: auto;
+  background: var(--ui-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--ui-border);
+  border-radius: 16px;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.btn {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  font-size: 14px;
+  transition: all 0.2s ease;
+}
+
+.btn:hover {
+  background: var(--accent-hover);
+  transform: translateY(-1px);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.divider {
+  width: 1px;
+  height: 24px;
+  background-color: var(--ui-border);
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+/* Canvas Container */
+#viewport {
+  width: 100vw;
+  height: 100vh;
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  cursor: default; /* Default cursor */
+}
+
+/* When holding space, change cursor to grab */
+#viewport.is-panning {
+  cursor: grab;
+}
+#viewport.is-panning:active {
+  cursor: grabbing;
+}
+
+/* The infinite moving layer */
+#canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  transform-origin: 0 0;
+  /* Transitions removed entirely during drag for smooth panning, 
+     but added for zoom perhaps in TS */
+}
+
+/* Visual grid pattern */
+.grid-pattern {
+  position: absolute;
+  top: -100000px;
+  left: -100000px;
+  width: 200000px;
+  height: 200000px;
+  background-size: 40px 40px;
+  background-image: 
+    linear-gradient(to right, var(--grid-color) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Base draggable items on the canvas */
+.canvas-item {
+  position: absolute;
+  top: 0;
+  left: 0;
+  /* transforms will be applied inline via JS: translate(x, y) */
+  background: var(--item-bg);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--item-border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
+  will-change: transform;
+  
+  display: flex;
+  flex-direction: column;
+}
+
+.item-header {
+  height: 28px;
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid var(--ui-border);
+  border-radius: 12px 12px 0 0;
+  cursor: grab;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 0 8px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.item-header:active {
+  cursor: grabbing;
+}
+
+.canvas-item:hover .item-header {
+  opacity: 1;
+}
+
+.delete-btn {
+  background: transparent;
+  border: none;
+  color: #ff5e5e;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.delete-btn:hover {
+  background: rgba(255, 94, 94, 0.1);
+}
+
+.item-content {
+  padding: 0;
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Resize Handle */
+.resize-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 20px;
+  height: 20px;
+  cursor: nwse-resize;
+  z-index: 10;
+}
+.resize-handle::after {
+  content: '';
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid rgba(255, 255, 255, 0.4);
+  border-bottom: 2px solid rgba(255, 255, 255, 0.4);
+  border-bottom-right-radius: 2px;
+}
+.resize-handle:hover::after {
+  border-color: rgba(255, 255, 255, 0.9);
+}
+
+/* Note Specific */
+.note-item {
+  width: 240px;
+}
+
+.note-textarea {
+  width: 100%;
+  height: 100%;
+  min-height: 120px;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  padding: 12px;
+  resize: none;
+  font-size: 14px;
+  line-height: 1.5;
+  outline: none;
+  flex: 1;
+}
+.note-textarea::placeholder {
+  color: var(--text-secondary);
+}
+
+/* Media Specific */
+.media-item {
+  max-width: 600px; /* Base constraint for very large images */
+  max-height: 400px;
+}
+.media-item .item-content {
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  border-radius: 0 0 12px 12px;
+}
+.media-item img, .media-item video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none; /* Let the wrapper handle drags natively */
+}
+/* Unless we need video controls */
+.media-item video {
+  pointer-events: auto;
+}
+
+/* Drag & Drop Visuals */
+body.drag-over::after {
+  content: "Drop files here";
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.6);
+  border: 4px dashed var(--accent);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  font-weight: 600;
+  color: white;
+  pointer-events: none;
+}

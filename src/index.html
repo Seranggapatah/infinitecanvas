@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Infinite Canvas Workspace</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- Floating UI Overlay -->
+  <div class="ui-overlay">
+    <div class="toolbar">
+      <button id="add-note-btn" class="btn" title="Add Note (N)">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+        <span>Note</span>
+      </button>
+      <div class="divider"></div>
+      <div class="hint">
+        Pan: Space + Drag or Mid Click<br>
+        Zoom: Scroll<br>
+        Media: Drag & Drop files
+      </div>
+    </div>
+  </div>
+
+  <!-- The physical viewport masking the canvas -->
+  <div id="viewport">
+    
+    <!-- The infinite moving layer -->
+    <div id="canvas">
+      <div class="grid-pattern"></div>
+      <!-- Dynamically added elements will go here -->
+    </div>
+    
+  </div>
+
+  <script type="module" src="index.ts"></script>
+</body>
+</html>
