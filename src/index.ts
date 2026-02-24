@@ -80,13 +80,13 @@ window.addEventListener('mouseup', () => {
 });
 
 viewport.addEventListener('wheel', (e) => {
-    if (e.ctrlKey || e.metaKey || true) { // enable zooming on wheel always
-        e.preventDefault();
+    e.preventDefault();
 
-        // Zoom config
-        const zoomIntensity = 0.002;
-        const wheel = e.deltaY < 0 ? 1 : -1;
-        let newScale = state.scale * Math.exp(wheel * zoomIntensity * 50);
+    if (e.ctrlKey || e.metaKey) {
+        // Pinch-to-zoom (Trackpad) or Ctrl+Scroll (Mouse)
+        // Adjust zoom intensity to be smoother for trackpads
+        const zoomIntensity = 0.01;
+        let newScale = state.scale - (e.deltaY * zoomIntensity);
 
         // Limit bounds
         newScale = Math.min(Math.max(.1, newScale), 5);
@@ -99,9 +99,13 @@ viewport.addEventListener('wheel', (e) => {
         state.offsetX = mouseX - (mouseX - state.offsetX) * (newScale / state.scale);
         state.offsetY = mouseY - (mouseY - state.offsetY) * (newScale / state.scale);
         state.scale = newScale;
-
-        updateCanvasTransform();
+    } else {
+        // Smooth panning (Trackpad two-finger scroll or Mouse wheel without modifiers)
+        state.offsetX -= e.deltaX;
+        state.offsetY -= e.deltaY;
     }
+
+    updateCanvasTransform();
 }, { passive: false });
 
 
@@ -117,7 +121,7 @@ class CanvasItem {
     private dragStartX = 0;
     private dragStartY = 0;
 
-    constructor(initialX: number, initialY: number, className: string) {
+    constructor(initialX: number, initialY: number, className: string, title: string = '') {
         this.x = initialX;
         this.y = initialY;
 
@@ -125,13 +129,23 @@ class CanvasItem {
         this.element.className = `canvas-item ${className}`;
         this.element.style.zIndex = `${highestZIndex++}`;
 
+        const popColors = ['#ff5e5e', '#ffb020', '#14f195', '#00ffd1', '#b142fe', '#f86ebf', '#5e6ad2'];
+        const defaultColor = popColors[Math.floor(Math.random() * popColors.length)];
+        this.element.style.borderColor = defaultColor;
+        this.element.style.borderWidth = '2px';
+
         // Setup Header
         const header = document.createElement('div');
         header.className = 'item-header';
+        header.style.backgroundColor = defaultColor;
         header.innerHTML = `
-      <button class="delete-btn" aria-label="Delete">
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-      </button>
+      <div class="item-title" contenteditable="true" spellcheck="false">${title}</div>
+      <div class="header-actions">
+        <input type="color" class="color-picker" value="${defaultColor}" title="Change Color">
+        <button class="delete-btn" aria-label="Delete">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
     `;
         this.element.appendChild(header);
 
@@ -147,7 +161,20 @@ class CanvasItem {
 
         // Events
         const deleteBtn = header.querySelector('.delete-btn') as HTMLButtonElement;
-        
+        const colorPicker = header.querySelector('.color-picker') as HTMLInputElement;
+        const titleEl = header.querySelector('.item-title') as HTMLDivElement;
+
+        colorPicker.addEventListener('input', (e) => {
+            const newColor = (e.target as HTMLInputElement).value;
+            header.style.backgroundColor = newColor;
+            this.element.style.borderColor = newColor;
+            colorPicker.setAttribute('value', newColor);
+        });
+
+        // Prevent dragging when typing title, color picker etc
+        titleEl.addEventListener('mousedown', (e) => e.stopPropagation());
+        colorPicker.addEventListener('mousedown', (e) => e.stopPropagation());
+
         let startWidth = 0;
         let startHeight = 0;
         let startResizeX = 0;
@@ -156,13 +183,13 @@ class CanvasItem {
         resizeHandle.addEventListener('mousedown', (e) => {
             e.preventDefault();
             e.stopPropagation(); // prevent dragging
-            
+
             this.element.style.zIndex = `${highestZIndex++}`;
             startResizeX = e.clientX;
             startResizeY = e.clientY;
             startWidth = this.element.offsetWidth;
             startHeight = this.element.offsetHeight;
-            
+
             // Allow scaling beyond initial css max-width rules
             this.element.style.maxWidth = 'none';
             this.element.style.maxHeight = 'none';
@@ -218,8 +245,14 @@ class CanvasItem {
         this.dragStartY = e.clientY / state.scale - this.y;
 
         const onMove = (moveEvent: MouseEvent) => {
-            this.x = moveEvent.clientX / state.scale - this.dragStartX;
-            this.y = moveEvent.clientY / state.scale - this.dragStartY;
+            const rawX = moveEvent.clientX / state.scale - this.dragStartX;
+            const rawY = moveEvent.clientY / state.scale - this.dragStartY;
+
+            // Snap to 20px increments
+            const SNAP_GRID = 20;
+            this.x = Math.round(rawX / SNAP_GRID) * SNAP_GRID;
+            this.y = Math.round(rawY / SNAP_GRID) * SNAP_GRID;
+
             this.updatePosition();
         };
 
@@ -235,7 +268,7 @@ class CanvasItem {
 
 class NoteItem extends CanvasItem {
     constructor(x: number, y: number) {
-        super(x, y, 'note-item');
+        super(x, y, 'note-item', 'Sticky Note');
         const container = this.getContentContainer();
         const textarea = document.createElement('textarea');
         textarea.className = 'note-textarea';
@@ -249,9 +282,36 @@ class NoteItem extends CanvasItem {
 
 class MediaItem extends CanvasItem {
     constructor(x: number, y: number, file: File) {
-        super(x, y, 'media-item');
+        super(x, y, 'media-item', file.name);
         const container = this.getContentContainer();
         const url = URL.createObjectURL(file);
+
+        const setupSize = (originalWidth: number, originalHeight: number) => {
+            if (!originalWidth || !originalHeight) return;
+
+            const MIN_DIMENSION = 500;
+            const MAX_DIMENSION = 800;
+
+            let scale = 1;
+
+            if (originalWidth < MIN_DIMENSION && originalHeight < MIN_DIMENSION) {
+                // Scale up small images so the largest dimension becomes at least MIN_DIMENSION
+                scale = MIN_DIMENSION / Math.max(originalWidth, originalHeight);
+            } else if (originalWidth > MAX_DIMENSION || originalHeight > MAX_DIMENSION) {
+                // Scale down oversized media
+                scale = MAX_DIMENSION / Math.max(originalWidth, originalHeight);
+            }
+
+            const finalWidth = originalWidth * scale;
+            const finalHeight = originalHeight * scale;
+
+            this.element.style.width = `${finalWidth}px`;
+            this.element.style.height = `${finalHeight}px`;
+
+            // Allow scaling beyond initial css max-width rules
+            this.element.style.maxWidth = 'none';
+            this.element.style.maxHeight = 'none';
+        };
 
         if (file.type.startsWith('video/')) {
             const video = document.createElement('video');
@@ -260,11 +320,17 @@ class MediaItem extends CanvasItem {
             video.loop = true;
             video.muted = true; // allow autoplay
             video.controls = true; // show controls just in case
+            video.onloadedmetadata = () => {
+                setupSize(video.videoWidth, video.videoHeight);
+            };
             container.appendChild(video);
         } else {
             const img = document.createElement('img');
             img.src = url;
             img.draggable = false;
+            img.onload = () => {
+                setupSize(img.naturalWidth, img.naturalHeight);
+            };
             container.appendChild(img);
         }
     }
