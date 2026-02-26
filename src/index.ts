@@ -11,6 +11,7 @@ const canvas = document.getElementById('canvas') as HTMLDivElement;
 const addNoteBtn = document.getElementById('add-note-btn') as HTMLButtonElement;
 const saveBtn = document.getElementById('save-btn') as HTMLButtonElement;
 const loadFileInput = document.getElementById('load-file') as HTMLInputElement;
+const themeColorPicker = document.getElementById('theme-color-picker') as HTMLInputElement;
 
 // --- Grouping State ---
 class GroupContainer {
@@ -1012,6 +1013,20 @@ addNoteBtn.addEventListener('click', (e) => {
     e.preventDefault();
     addNoteToCenter();
 });
+
+themeColorPicker.addEventListener('input', (e) => {
+    const color = (e.target as HTMLInputElement).value;
+    document.documentElement.style.setProperty('--accent', color);
+    document.documentElement.style.setProperty('--ui-border', color);
+    document.documentElement.style.setProperty('--item-border', color);
+
+    // Update rgb components for transparent layers
+    const r = parseInt(color.slice(1, 3), 16);
+    const g = parseInt(color.slice(3, 5), 16);
+    const b = parseInt(color.slice(5, 7), 16);
+    document.documentElement.style.setProperty('--accent-rgb', `${r}, ${g}, ${b}`);
+});
+
 
 // --- Drag and Drop File Handlers ---
 

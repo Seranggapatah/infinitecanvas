@@ -1,7 +1,8 @@
 /* Futuristic Base Styles & Variables */
 :root {
   --bg-color: #050508;
-  --grid-color: rgba(0, 255, 209, 0.05);
+  --accent-rgb: 0, 255, 209;
+  --grid-color: rgba(var(--accent-rgb), 0.05);
   --text-primary: #e0fff4;
   --text-secondary: #008f75;
   --ui-bg: rgba(5, 5, 8, 0.85);
@@ -126,12 +127,12 @@ body {
 }
 
 .btn:hover {
-  background: rgba(0, 255, 209, 0.1);
+  background: rgba(var(--accent-rgb), 0.1);
   border: 1px solid var(--accent);
 }
 
 .btn:active {
-  background: rgba(0, 255, 209, 0.2);
+  background: rgba(var(--accent-rgb), 0.2);
 }
 
 .btn-danger {
@@ -157,7 +158,7 @@ body {
   padding: 8px;
   display: flex;
   gap: 8px;
-  box-shadow: 0 0 20px rgba(0, 255, 209, 0.2);
+  box-shadow: 0 0 20px rgba(var(--accent-rgb), 0.2);
   pointer-events: auto;
   z-index: 1005;
   /* ensure it's above other ui */
@@ -269,19 +270,19 @@ body {
 }
 
 .canvas-item:hover {
-  filter: drop-shadow(0 0 8px rgba(0, 255, 209, 0.3));
+  filter: drop-shadow(0 0 8px rgba(var(--accent-rgb), 0.3));
 }
 
 .canvas-item.selected {
   outline: 2px solid var(--accent);
-  box-shadow: 0 0 15px rgba(0, 255, 209, 0.5);
+  box-shadow: 0 0 15px rgba(var(--accent-rgb), 0.5);
   /* Glowing outline instead of drop shadow */
 }
 
 .lasso-selection {
   position: absolute;
   border: 1px solid var(--accent);
-  background: rgba(0, 255, 209, 0.15);
+  background: rgba(var(--accent-rgb), 0.15);
   pointer-events: none;
   z-index: 9999;
 }
@@ -289,7 +290,7 @@ body {
 /* Group Container */
 .group-container {
   position: absolute;
-  border: 2px dashed rgba(0, 255, 209, 0.5);
+  border: 2px dashed rgba(var(--accent-rgb), 0.5);
   background: rgba(0, 0, 0, 0.2);
   pointer-events: none;
   /* Let clicks pass through to items */
@@ -305,7 +306,7 @@ body {
   align-items: center;
   gap: 12px;
   padding: 4px 8px 4px 12px;
-  border: 2px solid rgba(0, 255, 209, 0.5);
+  border: 2px solid rgba(var(--accent-rgb), 0.5);
   border-bottom: none;
   pointer-events: auto;
   cursor: grab;
